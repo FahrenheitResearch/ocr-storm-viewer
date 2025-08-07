@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Storm Event Discovery Database - Complete Dataset</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, 'Segoe UI', Arial, sans-serif;
+            font-size: 13px;
+            background: #f5f5f5;
+            color: #333;
+        }
+        
+        .header {
+            background: #2c3e50;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            font-size: 18px;
+            font-weight: 500;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .stat-value {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .controls {
+            background: white;
+            border-bottom: 1px solid #ddd;
+            padding: 10px 20px;
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .control-group label {
+            font-size: 11px;
+            color: #666;
+            white-space: nowrap;
+        }
+        
+        select, input[type="text"] {
+            font-size: 12px;
+            padding: 4px 8px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            background: white;
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: 0;
+        }
+        
+        .btn {
+            padding: 4px 12px;
+            font-size: 11px;
+            border: 1px solid #ccc;
+            background: white;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        
+        .btn:first-child {
+            border-radius: 3px 0 0 3px;
+        }
+        
+        .btn:last-child {
+            border-radius: 0 3px 3px 0;
+        }
+        
+        .btn:not(:last-child) {
+            border-right: none;
+        }
+        
+        .btn.active {
+            background: #3498db;
+            color: white;
+            border-color: #3498db;
+        }
+        
+        .btn.active + .btn {
+            border-left-color: #3498db;
+        }
+        
+        input[type="checkbox"] {
+            width: 12px;
+            height: 12px;
+        }
+        
+        .table-container {
+            padding: 0;
+            height: calc(100vh - 110px);
+            overflow-y: auto;
+            background: white;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            table-layout: fixed;
+        }
+        
+        thead {
+            position: sticky;
+            top: 0;
+            background: #34495e;
+            color: white;
+            z-index: 10;
+        }
+        
+        th {
+            padding: 8px 10px;
+            text-align: left;
+            font-weight: 500;
+            border-right: 1px solid #2c3e50;
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+        }
+        
+        /* Column width adjustments */
+        th:nth-child(1) { width: 85px; }  /* Date */
+        th:nth-child(2) { width: 45px; }  /* State */
+        th:nth-child(3) { width: 110px; } /* Event Type */
+        th:nth-child(4) { width: 120px; }  /* Location */
+        th:nth-child(5) { width: 50px; }  /* Source */
+        th:nth-child(6) { width: 60px; }  /* Status */
+        th:nth-child(7) { width: 35px; }  /* Fat. */
+        th:nth-child(8) { width: 35px; }  /* Inj. */
+        th:nth-child(9) { width: 70px; }  /* Damage */
+        th:nth-child(10) { width: auto; } /* Narrative */
+        th:nth-child(11) { width: 75px; } /* Coords */
+        
+        th:hover {
+            background: #2c3e50;
+        }
+        
+        th:last-child {
+            border-right: none;
+        }
+        
+        .sortable:after {
+            content: ' ↕';
+            opacity: 0.4;
+            font-size: 10px;
+        }
+        
+        .sorted-asc:after {
+            content: ' ↑';
+            opacity: 1;
+        }
+        
+        .sorted-desc:after {
+            content: ' ↓';
+            opacity: 1;
+        }
+        
+        td {
+            padding: 6px 10px;
+            border-bottom: 1px solid #eee;
+            border-right: 1px solid #f5f5f5;
+        }
+        
+        td:last-child {
+            border-right: none;
+        }
+        
+        tbody tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .new-row {
+            background: #d4edda;
+        }
+        
+        .new-row:hover {
+            background: #c3e6cb;
+        }
+        
+        .questionable-row {
+            background: #fff3cd;
+        }
+        
+        .questionable-row:hover {
+            background: #ffeeba;
+        }
+        
+        .matched-row {
+            background: #d1ecf1;
+        }
+        
+        .matched-row:hover {
+            background: #bee5eb;
+        }
+        
+        .official-row {
+            background: white;
+        }
+        
+        .source-ocr {
+            color: #007bff;
+            font-weight: 500;
+        }
+        
+        .source-csv {
+            color: #6c757d;
+        }
+        
+        .status-new {
+            color: #28a745;
+            font-weight: bold;
+        }
+        
+        .status-questionable {
+            color: #ffc107;
+            font-weight: bold;
+        }
+        
+        .status-matched {
+            color: #17a2b8;
+        }
+        
+        .status-official {
+            color: #6c757d;
+        }
+        
+        .narrative-cell {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        
+        td:nth-child(4) {  /* Location column */
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        
+        .narrative-cell:hover {
+            text-decoration: underline;
+        }
+        
+        .damage-value {
+            text-align: right;
+        }
+        
+        .center {
+            text-align: center;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background: white;
+            margin: 50px auto;
+            padding: 20px;
+            width: 80%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border-radius: 5px;
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        .modal-title {
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .close {
+            font-size: 24px;
+            font-weight: bold;
+            cursor: pointer;
+            color: #999;
+        }
+        
+        .close:hover {
+            color: #333;
+        }
+        
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .detail-label {
+            font-weight: bold;
+            color: #666;
+        }
+        
+        .narrative-full {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 3px;
+            line-height: 1.5;
+            margin-top: 10px;
+        }
+        
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .info-bar {
+            background: #e8f4f8;
+            padding: 8px 20px;
+            font-size: 11px;
+            color: #555;
+            border-bottom: 1px solid #d0e5ed;
+        }
+        
+        .info-bar strong {
+            color: #333;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255,255,255,0.95);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        
+        .loading-content {
+            text-align: center;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <div>Loading complete dataset...</div>
+            <div style="margin-top: 10px; color: #666; font-size: 11px;">This may take a moment for 200,000+ events</div>
+        </div>
+    </div>
+    
+    <div class="header">
+        <h1>Historical Storm Event Discovery Database - Complete Dataset (1959-1992)</h1>
+        <div class="stats">
+            <div class="stat">
+                <span>Total:</span>
+                <span class="stat-value" id="totalEvents">0</span>
+            </div>
+            <div class="stat">
+                <span>New:</span>
+                <span class="stat-value" id="newCount" style="color: #4CAF50;">0</span>
+            </div>
+            <div class="stat">
+                <span>Questionable:</span>
+                <span class="stat-value" id="questionableCount" style="color: #FFC107;">0</span>
+            </div>
+            <div class="stat">
+                <span>Matched:</span>
+                <span class="stat-value" id="matchedCount" style="color: #2196F3;">0</span>
+            </div>
+            <div class="stat">
+                <span>Discovery Rate:</span>
+                <span class="stat-value" id="discoveryRate">0%</span>
+            </div>
+        </div>
+    </div>
+    
+    <div class="info-bar">
+        <strong>Data Sources:</strong> OCR = Hand-transcribed from Storm Data publications | CSV = Official NWS Database | 
+        <strong>Status:</strong> NEW = Missing from official database (DISCOVERIES!) | QUESTIONABLE = Needs review | MATCHED = Found in database
+    </div>
+    
+    <div class="controls">
+        <div class="control-group">
+            <label>State:</label>
+            <select id="stateFilter">
+                <option value="">All</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>Year:</label>
+            <select id="yearFilter">
+                <option value="">All</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>Month:</label>
+            <select id="monthFilter">
+                <option value="">All</option>
+                <option value="1">Jan</option>
+                <option value="2">Feb</option>
+                <option value="3">Mar</option>
+                <option value="4">Apr</option>
+                <option value="5">May</option>
+                <option value="6">Jun</option>
+                <option value="7">Jul</option>
+                <option value="8">Aug</option>
+                <option value="9">Sep</option>
+                <option value="10">Oct</option>
+                <option value="11">Nov</option>
+                <option value="12">Dec</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>Event:</label>
+            <select id="eventFilter">
+                <option value="">All Types</option>
+            </select>
+        </div>
+        
+        <div class="control-group">
+            <label>Status:</label>
+            <div class="btn-group">
+                <button class="btn active" data-status="all">All</button>
+                <button class="btn" data-status="new" style="font-weight: bold;">NEW</button>
+                <button class="btn" data-status="questionable">Quest.</button>
+                <button class="btn" data-status="matched">Matched</button>
+                <button class="btn" data-status="official">Official</button>
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <label>Source:</label>
+            <div class="btn-group">
+                <button class="btn active" data-source="all">All</button>
+                <button class="btn" data-source="OCR">OCR</button>
+                <button class="btn" data-source="CSV">CSV</button>
+            </div>
+        </div>
+        
+        <div class="control-group">
+            <input type="checkbox" id="narrativeOnly">
+            <label for="narrativeOnly">Has Narrative</label>
+        </div>
+        
+        <div class="control-group">
+            <input type="checkbox" id="casualtiesOnly">
+            <label for="casualtiesOnly">Has Casualties</label>
+        </div>
+        
+        <div class="control-group">
+            <label>Search:</label>
+            <input type="text" id="searchBox" placeholder="Location, narrative..." style="width: 150px;">
+        </div>
+        
+        <div class="control-group" style="margin-left: auto; color: #666; font-size: 11px;">
+            Showing: <span id="showingCount">0</span> events
+        </div>
+    </div>
+    
+    <div class="table-container">
+        <table id="eventsTable">
+            <thead>
+                <tr>
+                    <th class="sortable" data-sort="date">Date</th>
+                    <th class="sortable" data-sort="state">State</th>
+                    <th class="sortable" data-sort="event">Event Type</th>
+                    <th>Location</th>
+                    <th class="sortable" data-sort="source">Source</th>
+                    <th class="sortable" data-sort="status">Status</th>
+                    <th class="sortable center" data-sort="fatalities">Fat.</th>
+                    <th class="sortable center" data-sort="injuries">Inj.</th>
+                    <th class="sortable" data-sort="damage">Damage</th>
+                    <th>Narrative</th>
+                    <th>Coords</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <tr><td colspan="11" class="loading">Loading data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title" id="modalTitle">Event Details</div>
+                <span class="close">&times;</span>
+            </div>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+    
+    <script>
+        let allEvents = [];
+        let filteredEvents = [];
+        let displayedEvents = [];
+        let currentSort = { field: 'date', direction: 'asc' };
+        let statusFilter = 'all';
+        let sourceFilter = 'all';
+        const MAX_DISPLAY = 1000; // Limit display for performance
+        
+        async function loadData() {
+            try {
+                // First, try to load the manifest
+                let manifestResponse = await fetch('dashboard_data/manifest.json');
+                
+                if (!manifestResponse.ok) {
+                    // Fallback to demo if no manifest
+                    console.log('Manifest not found, trying demo...');
+                    const demoResponse = await fetch('dashboard_data/combined_storm_data_demo.json');
+                    const demoData = await demoResponse.json();
+                    allEvents = demoData.all_events;
+                } else {
+                    // Load chunked data
+                    const manifest = await manifestResponse.json();
+                    console.log(`Loading ${manifest.total_chunks} data chunks...`);
+                    
+                    allEvents = [];
+                    
+                    // Update loading message
+                    const loadingDiv = document.querySelector('#loadingOverlay .loading-content div:last-child');
+                    if (loadingDiv) {
+                        loadingDiv.textContent = `Loading chunk 1 of ${manifest.total_chunks}...`;
+                    }
+                    
+                    // Load all chunks
+                    for (let i = 0; i < manifest.chunks.length; i++) {
+                        const chunk = manifest.chunks[i];
+                        const chunkResponse = await fetch(`dashboard_data/${chunk.filename}`);
+                        const chunkData = await chunkResponse.json();
+                        
+                        allEvents = allEvents.concat(chunkData.events);
+                        
+                        // Update loading progress
+                        if (loadingDiv) {
+                            loadingDiv.textContent = `Loading chunk ${i + 2} of ${manifest.total_chunks}...`;
+                        }
+                        
+                        console.log(`Loaded chunk ${i + 1}/${manifest.total_chunks}: ${chunkData.events_in_chunk} events`);
+                    }
+                    
+                    console.log(`Total events loaded: ${allEvents.length}`);
+                }
+                
+                // Hide loading overlay
+                document.getElementById('loadingOverlay').style.display = 'none';
+                
+                updateStats();
+                populateFilters();
+                filterAndSort();
+                
+                console.log(`Loaded ${allEvents.length} total events`);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('loadingOverlay').style.display = 'none';
+                document.getElementById('tableBody').innerHTML = 
+                    '<tr><td colspan="11" class="no-results">Error loading data. Please ensure data files are present.</td></tr>';
+            }
+        }
+        
+        function updateStats() {
+            const stats = {
+                total: allEvents.length,
+                new: allEvents.filter(e => e.discovery_status === 'new').length,
+                questionable: allEvents.filter(e => e.discovery_status === 'questionable').length,
+                matched: allEvents.filter(e => e.discovery_status === 'matched').length
+            };
+            
+            const ocrEvents = allEvents.filter(e => e.source === 'OCR').length;
+            const discoveryRate = ocrEvents > 0 ? (stats.new / ocrEvents * 100).toFixed(1) : 0;
+            
+            document.getElementById('totalEvents').textContent = stats.total.toLocaleString();
+            document.getElementById('newCount').textContent = stats.new.toLocaleString();
+            document.getElementById('questionableCount').textContent = stats.questionable.toLocaleString();
+            document.getElementById('matchedCount').textContent = stats.matched.toLocaleString();
+            document.getElementById('discoveryRate').textContent = discoveryRate + '%';
+        }
+        
+        function populateFilters() {
+            // States
+            const states = [...new Set(allEvents.map(e => e.state))].sort();
+            const stateSelect = document.getElementById('stateFilter');
+            states.forEach(state => {
+                stateSelect.innerHTML += `<option value="${state}">${state}</option>`;
+            });
+            
+            // Years
+            const years = [...new Set(allEvents.map(e => e.year))].sort();
+            const yearSelect = document.getElementById('yearFilter');
+            years.forEach(year => {
+                yearSelect.innerHTML += `<option value="${year}">${year}</option>`;
+            });
+            
+            // Event types
+            const events = [...new Set(allEvents.map(e => e.event_type))].filter(e => e).sort();
+            const eventSelect = document.getElementById('eventFilter');
+            events.forEach(event => {
+                eventSelect.innerHTML += `<option value="${event}">${event}</option>`;
+            });
+        }
+        
+        function filterAndSort() {
+            const state = document.getElementById('stateFilter').value;
+            const year = document.getElementById('yearFilter').value;
+            const month = document.getElementById('monthFilter').value;
+            const eventType = document.getElementById('eventFilter').value;
+            const narrativeOnly = document.getElementById('narrativeOnly').checked;
+            const casualtiesOnly = document.getElementById('casualtiesOnly').checked;
+            const searchTerm = document.getElementById('searchBox').value.toLowerCase();
+            
+            filteredEvents = allEvents.filter(event => {
+                if (state && event.state !== state) return false;
+                if (year && event.year != year) return false;
+                if (month && event.month != month) return false;
+                if (eventType && event.event_type !== eventType) return false;
+                if (narrativeOnly && !event.has_narrative) return false;
+                if (casualtiesOnly && !event.fatalities && !event.injuries) return false;
+                
+                if (statusFilter !== 'all') {
+                    if (statusFilter === 'new' && event.discovery_status !== 'new') return false;
+                    if (statusFilter === 'questionable' && event.discovery_status !== 'questionable') return false;
+                    if (statusFilter === 'matched' && event.discovery_status !== 'matched') return false;
+                    if (statusFilter === 'official' && event.discovery_status !== 'official') return false;
+                }
+                
+                if (sourceFilter !== 'all' && event.source !== sourceFilter) return false;
+                
+                if (searchTerm) {
+                    const searchFields = [
+                        event.location,
+                        event.narrative,
+                        event.event_type,
+                        event.state
+                    ].join(' ').toLowerCase();
+                    if (!searchFields.includes(searchTerm)) return false;
+                }
+                
+                return true;
+            });
+            
+            // Sort
+            filteredEvents.sort((a, b) => {
+                let aVal, bVal;
+                
+                switch(currentSort.field) {
+                    case 'date':
+                        aVal = a.year * 10000 + a.month * 100 + parseInt(a.date || 0);
+                        bVal = b.year * 10000 + b.month * 100 + parseInt(b.date || 0);
+                        break;
+                    case 'state':
+                        aVal = a.state;
+                        bVal = b.state;
+                        break;
+                    case 'event':
+                        aVal = a.event_type || '';
+                        bVal = b.event_type || '';
+                        break;
+                    case 'source':
+                        aVal = a.source;
+                        bVal = b.source;
+                        break;
+                    case 'status':
+                        const order = {new: 0, questionable: 1, matched: 2, official: 3, failed: 4, unknown: 5};
+                        aVal = order[a.discovery_status] || 5;
+                        bVal = order[b.discovery_status] || 5;
+                        break;
+                    case 'fatalities':
+                        aVal = a.fatalities || 0;
+                        bVal = b.fatalities || 0;
+                        break;
+                    case 'injuries':
+                        aVal = a.injuries || 0;
+                        bVal = b.injuries || 0;
+                        break;
+                    case 'damage':
+                        aVal = (a.damage_property || 0) + (a.damage_crops || 0);
+                        bVal = (b.damage_property || 0) + (b.damage_crops || 0);
+                        break;
+                    default:
+                        aVal = 0;
+                        bVal = 0;
+                }
+                
+                if (typeof aVal === 'string') {
+                    return currentSort.direction === 'asc' ? 
+                        aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                } else {
+                    return currentSort.direction === 'asc' ? 
+                        aVal - bVal : bVal - aVal;
+                }
+            });
+            
+            // Limit display for performance
+            displayedEvents = filteredEvents.slice(0, MAX_DISPLAY);
+            document.getElementById('showingCount').textContent = 
+                displayedEvents.length < filteredEvents.length ? 
+                `${displayedEvents.length} of ${filteredEvents.length}` : 
+                filteredEvents.length;
+            
+            renderTable();
+        }
+        
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            
+            if (displayedEvents.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" class="no-results">No events match filters</td></tr>';
+                return;
+            }
+            
+            const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 
+                               'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            
+            tbody.innerHTML = displayedEvents.map(event => {
+                let rowClass = '';
+                if (event.discovery_status === 'new') rowClass = 'new-row';
+                else if (event.discovery_status === 'questionable') rowClass = 'questionable-row';
+                else if (event.discovery_status === 'matched') rowClass = 'matched-row';
+                else if (event.discovery_status === 'official') rowClass = 'official-row';
+                
+                const damage = (event.damage_property || 0) + (event.damage_crops || 0);
+                const damageStr = damage > 0 ? '$' + formatNumber(damage) : '-';
+                
+                const coords = event.latitude && event.longitude ? 
+                    `${parseFloat(event.latitude).toFixed(2)}, ${parseFloat(event.longitude).toFixed(2)}` : '-';
+                
+                const sourceClass = event.source === 'OCR' ? 'source-ocr' : 'source-csv';
+                const statusClass = `status-${event.discovery_status}`;
+                
+                const statusDisplay = {
+                    'new': 'NEW',
+                    'questionable': 'QUEST',
+                    'matched': 'MATCH',
+                    'official': 'OFFICIAL',
+                    'failed': 'FAILED',
+                    'unknown': '-'
+                }[event.discovery_status] || '-';
+                
+                return `
+                    <tr class="${rowClass}" onclick="showDetails('${event.id}')">
+                        <td>${monthNames[event.month]} ${event.date}, ${event.year}</td>
+                        <td>${event.state}</td>
+                        <td>${event.event_type || '-'}</td>
+                        <td>${event.location || '-'}</td>
+                        <td class="${sourceClass}">${event.source}</td>
+                        <td class="${statusClass}">${statusDisplay}</td>
+                        <td class="center">${event.fatalities || '-'}</td>
+                        <td class="center">${event.injuries || '-'}</td>
+                        <td class="damage-value">${damageStr}</td>
+                        <td class="narrative-cell" title="${event.narrative || ''}">${event.narrative || '-'}</td>
+                        <td>${coords}</td>
+                    </tr>
+                `;
+            }).join('');
+            
+            if (displayedEvents.length < filteredEvents.length) {
+                tbody.innerHTML += `<tr><td colspan="11" class="no-results">Showing first ${MAX_DISPLAY} events. Use filters to narrow results.</td></tr>`;
+            }
+        }
+        
+        function formatNumber(num) {
+            if (num >= 1000000000) return (num / 1000000000).toFixed(1) + 'B';
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(0) + 'K';
+            return num.toString();
+        }
+        
+        function showDetails(eventId) {
+            const event = allEvents.find(e => e.id === eventId);
+            if (!event) return;
+            
+            const modal = document.getElementById('detailModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalBody = document.getElementById('modalBody');
+            
+            const monthNames = ['', 'January', 'February', 'March', 'April', 'May', 'June', 
+                               'July', 'August', 'September', 'October', 'November', 'December'];
+            
+            modalTitle.textContent = `${event.event_type || 'Event'} - ${monthNames[event.month]} ${event.date}, ${event.year}`;
+            
+            modalBody.innerHTML = `
+                <div class="detail-grid">
+                    <div class="detail-label">Location:</div>
+                    <div>${event.location || 'Unknown'}, ${event.state}</div>
+                    
+                    <div class="detail-label">Source:</div>
+                    <div>${event.source_display}</div>
+                    
+                    <div class="detail-label">Discovery Status:</div>
+                    <div>${event.discovery_display}</div>
+                    
+                    ${event.fatalities ? `
+                        <div class="detail-label">Fatalities:</div>
+                        <div>${event.fatalities}</div>
+                    ` : ''}
+                    
+                    ${event.injuries ? `
+                        <div class="detail-label">Injuries:</div>
+                        <div>${event.injuries}</div>
+                    ` : ''}
+                    
+                    ${event.damage_property ? `
+                        <div class="detail-label">Property Damage:</div>
+                        <div>$${formatNumber(event.damage_property)}</div>
+                    ` : ''}
+                    
+                    ${event.damage_crops ? `
+                        <div class="detail-label">Crop Damage:</div>
+                        <div>$${formatNumber(event.damage_crops)}</div>
+                    ` : ''}
+                    
+                    ${event.coordinates && event.coordinates.length === 2 ? `
+                        <div class="detail-label">Coordinates:</div>
+                        <div>${event.coordinates[0]}, ${event.coordinates[1]}</div>
+                    ` : ''}
+                    
+                    ${event.matched_csv_id ? `
+                        <div class="detail-label">CSV Event ID:</div>
+                        <div>${event.matched_csv_id}</div>
+                    ` : ''}
+                </div>
+                
+                ${event.narrative ? `
+                    <div>
+                        <strong>Event Description:</strong>
+                        <div class="narrative-full">${event.narrative}</div>
+                    </div>
+                ` : ''}
+                
+                ${event.match_reasoning ? `
+                    <div style="margin-top: 15px;">
+                        <strong>Matching Analysis:</strong>
+                        <div class="narrative-full" style="background: #fff3cd;">${event.match_reasoning}</div>
+                    </div>
+                ` : ''}
+            `;
+            
+            modal.style.display = 'block';
+        }
+        
+        // Event listeners
+        document.querySelectorAll('.sortable').forEach(th => {
+            th.addEventListener('click', (e) => {
+                const field = e.target.dataset.sort;
+                
+                if (currentSort.field === field) {
+                    currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+                } else {
+                    currentSort.field = field;
+                    currentSort.direction = 'asc';
+                }
+                
+                document.querySelectorAll('.sortable').forEach(h => {
+                    h.classList.remove('sorted-asc', 'sorted-desc');
+                });
+                
+                e.target.classList.add(currentSort.direction === 'asc' ? 'sorted-asc' : 'sorted-desc');
+                
+                filterAndSort();
+            });
+        });
+        
+        document.querySelectorAll('[data-status]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('[data-status]').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                statusFilter = e.target.dataset.status;
+                filterAndSort();
+            });
+        });
+        
+        document.querySelectorAll('[data-source]').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('[data-source]').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                sourceFilter = e.target.dataset.source;
+                filterAndSort();
+            });
+        });
+        
+        document.getElementById('stateFilter').addEventListener('change', filterAndSort);
+        document.getElementById('yearFilter').addEventListener('change', filterAndSort);
+        document.getElementById('monthFilter').addEventListener('change', filterAndSort);
+        document.getElementById('eventFilter').addEventListener('change', filterAndSort);
+        document.getElementById('narrativeOnly').addEventListener('change', filterAndSort);
+        document.getElementById('casualtiesOnly').addEventListener('change', filterAndSort);
+        document.getElementById('searchBox').addEventListener('input', filterAndSort);
+        
+        // Modal close
+        document.querySelector('.close').addEventListener('click', () => {
+            document.getElementById('detailModal').style.display = 'none';
+        });
+        
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('detailModal');
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+        
+        // Load data
+        loadData();
+    </script>
+</body>
+</html>
